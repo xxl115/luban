@@ -159,19 +159,10 @@ jobs:
           {
             echo "### 节点池状态"
             echo '```'
-            python3 - <<'PY'
-            import json
-            try:
-                d = json.load(open('status.json'))
-                print("候选: %s  存活: %s  家宽: %s  备胎: %s" % (
-                    d.get('candidates'), d.get('alive_total'),
-                    d.get('alive_private_jp'), d.get('alive_pubvpn_backup')))
-                for n in d.get('nodes', [])[:10]:
-                    print("  %s  %s  %s  %sms  tier=%s" % (
-                        n.get('name'), n.get('exit_ip'), n.get('isp'),
-                        n.get('latency_ms'), n.get('tier')))
-            except Exception as e:
-                print('status.json 读取失败:', e)
-            PY
+            if [ -f status.json ]; then
+              python3 -c 'import json; d=json.load(open("status.json")); print("候选: %s  存活: %s  家宽: %s  备胎: %s" % (d.get("candidates"), d.get("alive_total"), d.get("alive_private_jp"), d.get("alive_pubvpn_backup"))); [print("  %s  %s  %s  %sms  tier=%s" % (n.get("name"), n.get("exit_ip"), n.get("isp"), n.get("latency_ms"), n.get("tier"))) for n in d.get("nodes", [])[:10]]'
+            else
+              echo "（无 status.json，本轮未产出测活状态）"
+            fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
