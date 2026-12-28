@@ -70,26 +70,42 @@ def find_free_ports(count):
     return ports
 
 
-def extract_proxy_blocks(yaml_text):
-    """从 build_clash.py 生成的 YAML 中无损提取每个节点的 (name, block_text)。"""
+def extract_proxy_blocks(yaml_text, debug=False):
+    """从 build_clash.py 生成的 YAML 中无损提取每个节点的 (name, block_text)。
+
+    兼容两种缩进：build_clash.py 的 2 空格缩进（`  - name:`）与
+    yaml.safe_dump 的 0 缩进（`- name:`）。debug=True 时打印解析过程。
+    """
     lines = yaml_text.splitlines()
     in_proxies = False
     blocks = []
     cur_name = None
     cur_lines = []
+    proxies_line_no = None
 
-    for line in lines:
+    if debug:
+        print("[extract] 总行数=%d" % len(lines), file=sys.stderr)
+        print("[extract] 前 5 行=%r" % lines[:5], file=sys.stderr)
+
+    for idx, line in enumerate(lines):
         if not in_proxies:
             if line.strip() == "proxies:":
                 in_proxies = True
+                proxies_line_no = idx
+                if debug:
+                    print("[extract] 命中 proxies: 于第 %d 行" % idx, file=sys.stderr)
             continue
 
-        # 遇到下一个顶层段落时结束 proxies 段
-        if line and not line.startswith(" ") and not line.startswith("#"):
+        # 遇到下一个顶层段落时结束 proxies 段（0 缩进的 `- name:` 是列表项，不算段落）
+        if line and not line.startswith(" ") and not line.startswith("#") and not line.startswith("-"):
+            if debug:
+                print("[extract] 遇顶层段落中断于第 %d 行: %r" % (idx, line), file=sys.stderr)
             break
 
-        m = re.match(r'^  - name:\s*(.+?)\s*$', line)
+        m = re.match(r'^\s*- name:\s*(.+?)\s*$', line)
         if m:
+            if debug and cur_name is not None:
+                print("[extract] 完成块 %r" % cur_name, file=sys.stderr)
             if cur_name is not None:
                 blocks.append((cur_name, "\n".join(cur_lines)))
             cur_name = m.group(1).strip().strip('"\'')
@@ -99,6 +115,11 @@ def extract_proxy_blocks(yaml_text):
 
     if cur_name is not None:
         blocks.append((cur_name, "\n".join(cur_lines)))
+
+    if debug:
+        print("[extract] proxies 段起始行=%s，提取到 %d 个节点块" % (proxies_line_no, len(blocks)), file=sys.stderr)
+        for n, _ in blocks[:3]:
+            print("[extract]   块名=%r" % n, file=sys.stderr)
 
     return blocks
 
@@ -409,6 +430,7 @@ def main():
     ap.add_argument("--in", dest="input_yaml", default=None,
                     help="集成版新增：直接对已构建/预筛的 YAML 测活，跳过内部 build_clash.py 重建")
     args = ap.parse_args()
+    debug = os.environ.get("VERIFY_DEBUG") == "1"  # 诊断日志开关（Actions 排障用）
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
     build_script = os.path.join(script_dir, "build_clash.py")
@@ -423,6 +445,10 @@ def main():
             # 集成模式：直接用外部传入的（已预筛）YAML，不再内部重建
             raw_yaml_path = args.input_yaml
             print("[1/3] 使用外部预筛文件: %s" % raw_yaml_path, file=sys.stderr)
+            if debug:
+                with open(raw_yaml_path, "r", encoding="utf-8") as _f:
+                    _preview = _f.read().splitlines()
+                print("[debug] 输入文件行数=%d，前 8 行=%r" % (len(_preview), _preview[:8]), file=sys.stderr)
         else:
             raw_yaml_path = os.path.join(tmp_dir, "raw_jp.yaml")
             cmd = [
@@ -453,9 +479,11 @@ def main():
         with open(raw_yaml_path, "r", encoding="utf-8") as f:
             raw_yaml = f.read()
 
-        blocks = extract_proxy_blocks(raw_yaml)
+        blocks = extract_proxy_blocks(raw_yaml, debug=debug)
         if not blocks:
             print("ERROR: 未提取到任何候选节点", file=sys.stderr)
+            if debug:
+                print("[debug] 解析失败：proxies 段未命中或节点名格式不匹配，见上方 [extract] 日志", file=sys.stderr)
             return 0 if (args.keep_on_empty and os.path.exists(args.out)) else 1
 
         print("[2/3] 共提取 %d 个候选节点，启动 Mihomo 并发实测..." % len(blocks), file=sys.stderr)

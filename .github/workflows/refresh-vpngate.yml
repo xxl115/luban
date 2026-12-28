@@ -102,6 +102,8 @@ jobs:
 
       # 步骤 6：mihomo 真测活（lzpyyy，对预筛集测活，跳过内部重建）
       - name: Real data-plane verification
+        env:
+          VERIFY_DEBUG: '1'
         run: |
           set -euo pipefail
           python3 "${SCRIPTS}/verify_jp_pool.py" \
