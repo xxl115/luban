@@ -69,22 +69,22 @@ jobs:
             exit 1
           fi
 
-      # 步骤 3：固定 SHA 拉取上游构建脚本（覆盖到脚本目录，保证 verify 能找到）
+      # 步骤 3：固定 SHA 拉取上游构建脚本（拉到 /tmp，不覆盖被跟踪的脚本，避免污染 git 工作区）
       - name: Fetch pinned upstream builder
         run: |
           set -euo pipefail
-          curl -fsSL -o "${SCRIPTS}/build_clash.py" \
+          curl -fsSL -o /tmp/build_clash.py \
             "https://raw.githubusercontent.com/erick-hj010/vpngate-auto-sub/${VPNAGATE_AUTO_SUB_SHA}/scripts/build_clash.py"
-          sha256sum "${SCRIPTS}/build_clash.py"
+          sha256sum /tmp/build_clash.py
 
-      # 步骤 4：构建原始池
+      # 步骤 4：构建原始池（用 /tmp 的固定 SHA 脚本，不碰仓库内脚本）
       - name: Build raw pool
         env:
           COUNTRY: ${{ github.event.inputs.country || 'JP' }}
           TOPN: ${{ github.event.inputs.top-n || '30' }}
         run: |
           set -euo pipefail
-          python3 "${SCRIPTS}/build_clash.py" \
+          python3 /tmp/build_clash.py \
             --csv vpngate.csv \
             --country "$COUNTRY" \
             --top-n "$TOPN" \
