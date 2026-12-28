@@ -88,11 +88,11 @@ def extract_proxy_blocks(yaml_text):
         if line and not line.startswith(" ") and not line.startswith("#"):
             break
 
-        m = re.match(r'^  - name:\s*"([^"]+)"\s*$', line)
+        m = re.match(r'^  - name:\s*(.+?)\s*$', line)
         if m:
             if cur_name is not None:
                 blocks.append((cur_name, "\n".join(cur_lines)))
-            cur_name = m.group(1)
+            cur_name = m.group(1).strip().strip('"\'')
             cur_lines = [line]
         elif cur_name is not None:
             cur_lines.append(line)
