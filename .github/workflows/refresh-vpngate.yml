@@ -1,0 +1,175 @@
+name: refresh-vpngate-jp-pool
+
+# 部署测试版（2026-12-28）：集成三项目优点的纵深防御流水线。
+# 脚本位于 vpngate-jp-pool/scripts/，工作流在仓库根 .github/workflows/，路径已相应调整。
+# 流水线：CSV守卫 → mihomo校验 → 固定SHA构建 → TCP粗筛 → 真测活 → 语法校验 → sanity → 提交 → jsDelivr刷新
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      country:
+        description: '节点池国家（逗号列表，如 JP 或 JP,KR）'
+        required: false
+        default: 'JP'
+      top-n:
+        description: '候选节点数'
+        required: false
+        default: '30'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-vpngate-jp-pool
+  cancel-in-progress: true
+
+env:
+  VPNAGATE_AUTO_SUB_SHA: e5a05bd754bea02f7764f172e8fbc3d34471dd4b
+  MIHOMO_VER: v1.19.35
+  MIHOMO_SHA256: 1230ba33f77f9da3a79583a4ebaacf12c4fb61884a4e9f178e96ced3f685f72a
+  SCRIPTS: vpngate-jp-pool/scripts
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install deps
+        run: pip install --quiet pyyaml
+
+      # 步骤 1：拉取并校验 Mihomo 内核（lzpyyy 完整性）
+      - name: Download & verify Mihomo core
+        run: |
+          set -euo pipefail
+          URL="https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VER}/mihomo-linux-amd64-${MIHOMO_VER}.gz"
+          curl -fSL --max-time 180 "$URL" -o /tmp/mihomo.gz
+          echo "${MIHOMO_SHA256}  /tmp/mihomo.gz" | sha256sum -c -
+          gunzip -f /tmp/mihomo.gz
+          chmod +x /tmp/mihomo
+          /tmp/mihomo -v
+
+      # 步骤 2：拉取 VPN Gate CSV（slbjbw 守卫）
+      - name: Fetch VPN Gate list
+        run: |
+          set -euo pipefail
+          curl -fsSL --max-time 90 --retry 3 --retry-delay 5 \
+            https://www.vpngate.net/api/iphone/ -o vpngate.csv
+          LINES=$(wc -l < vpngate.csv)
+          echo "fetched $LINES lines"
+          if [ "$LINES" -le 10 ]; then
+            echo "::error::VPN Gate list too short ($LINES lines) - aborting"
+            exit 1
+          fi
+
+      # 步骤 3：固定 SHA 拉取上游构建脚本（覆盖到脚本目录，保证 verify 能找到）
+      - name: Fetch pinned upstream builder
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "${SCRIPTS}/build_clash.py" \
+            "https://raw.githubusercontent.com/erick-hj010/vpngate-auto-sub/${VPNAGATE_AUTO_SUB_SHA}/scripts/build_clash.py"
+          sha256sum "${SCRIPTS}/build_clash.py"
+
+      # 步骤 4：构建原始池
+      - name: Build raw pool
+        env:
+          COUNTRY: ${{ github.event.inputs.country || 'JP' }}
+          TOPN: ${{ github.event.inputs.top-n || '30' }}
+        run: |
+          set -euo pipefail
+          python3 "${SCRIPTS}/build_clash.py" \
+            --csv vpngate.csv \
+            --country "$COUNTRY" \
+            --top-n "$TOPN" \
+            --tcp-only \
+            --out raw-pool.yaml
+
+      # 步骤 5：TCP 粗筛（slbjbw，fail-closed）
+      - name: TCP pre-filter (fail-closed)
+        run: |
+          set -euo pipefail
+          python3 "${SCRIPTS}/filter_alive.py" \
+            --in raw-pool.yaml \
+            --out filtered-pool.yaml \
+            --timeout 4 --attempts 2 --min-keep 4
+
+      # 步骤 6：mihomo 真测活（lzpyyy，对预筛集测活，跳过内部重建）
+      - name: Real data-plane verification
+        run: |
+          set -euo pipefail
+          python3 "${SCRIPTS}/verify_jp_pool.py" \
+            --mihomo /tmp/mihomo \
+            --in filtered-pool.yaml \
+            --out vpngate-jp.yaml \
+            --status status.json \
+            --max-pubvpn 3 \
+            --timeout 14 \
+            --max-workers 8 \
+            --keep-on-empty
+
+      # 步骤 7：语法校验（slbjbw）
+      - name: Validate config with real Mihomo
+        run: |
+          set -euo pipefail
+          /tmp/mihomo -t -d . -f vpngate-jp.yaml
+
+      # 步骤 8：Sanity check（maryking520）
+      - name: Sanity check
+        run: |
+          set -euo pipefail
+          test -s vpngate-jp.yaml
+          grep -q 'proxy-groups:' vpngate-jp.yaml
+          test "$(grep -c '^  - name:' vpngate-jp.yaml)" -ge 2
+          echo "nodes: $(grep -c '^  - name:' vpngate-jp.yaml)"
+
+      # 步骤 9：提交（无变化跳过）
+      - name: Commit if changed
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vpngate-jp.yaml status.json
+          if git diff --cached --quiet; then
+            echo "no change this round"
+            exit 0
+          fi
+          ALIVE=$(python3 -c 'import json; d=json.load(open("status.json")); print("候选:%s 存活:%s 家宽:%s 备胎:%s" % (d["candidates"], d["alive_total"], d["alive_private_jp"], d["alive_pubvpn_backup"]))' 2>/dev/null || echo "updated")
+          git commit -m "refresh: vpngate $ALIVE ($(date -u +%Y-%m-%dT%H:%MZ))"
+          git pull --rebase origin main || true
+          git push origin main
+
+      # 步骤 10：jsDelivr 刷新 + Summary
+      - name: Purge jsDelivr cache
+        if: always()
+        run: |
+          curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/vpngate-jp.yaml" || true
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### 节点池状态"
+            echo '```'
+            python3 - <<'PY'
+            import json
+            try:
+                d = json.load(open('status.json'))
+                print("候选: %s  存活: %s  家宽: %s  备胎: %s" % (
+                    d.get('candidates'), d.get('alive_total'),
+                    d.get('alive_private_jp'), d.get('alive_pubvpn_backup')))
+                for n in d.get('nodes', [])[:10]:
+                    print("  %s  %s  %s  %sms  tier=%s" % (
+                        n.get('name'), n.get('exit_ip'), n.get('isp'),
+                        n.get('latency_ms'), n.get('tier')))
+            except Exception as e:
+                print('status.json 读取失败:', e)
+            PY
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
