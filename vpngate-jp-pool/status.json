@@ -1,0 +1,108 @@
+{
+  "updated_at_utc": "2026-12-28T01:03:34Z",
+  "candidates": 30,
+  "alive_total": 9,
+  "alive_private_jp": 7,
+  "alive_pubvpn_backup": 2,
+  "nodes": [
+    {
+      "name": "JP-04-vpn309430266-7fb1",
+      "tier": 0,
+      "is_pubvpn": false,
+      "latency_ms": 1659,
+      "exit_ip": "153.137.148.226",
+      "isp": "NTT Communications Corporation",
+      "city": "Osaka",
+      "proxy": false,
+      "hosting": false
+    },
+    {
+      "name": "JP-08-vpn745433376-eada",
+      "tier": 0,
+      "is_pubvpn": false,
+      "latency_ms": 1842,
+      "exit_ip": "126.130.83.218",
+      "isp": "SoftBank Corp.",
+      "city": "Minato",
+      "proxy": false,
+      "hosting": false
+    },
+    {
+      "name": "JP-11-vpn689958394-34e5",
+      "tier": 0,
+      "is_pubvpn": false,
+      "latency_ms": 4613,
+      "exit_ip": "112.69.175.137",
+      "isp": "OPTAGE Inc.",
+      "city": "Kashiba",
+      "proxy": false,
+      "hosting": false
+    },
+    {
+      "name": "JP-27-vpn281431237-67a0",
+      "tier": 1,
+      "is_pubvpn": false,
+      "latency_ms": 1632,
+      "exit_ip": "221.132.110.237",
+      "isp": "ICC Corporation",
+      "city": "Ichinomiya",
+      "proxy": true,
+      "hosting": false
+    },
+    {
+      "name": "JP-26-vpn460276134-bc99",
+      "tier": 1,
+      "is_pubvpn": false,
+      "latency_ms": 1709,
+      "exit_ip": "14.101.82.147",
+      "isp": "Kddi Corporation",
+      "city": "Nagasaki",
+      "proxy": true,
+      "hosting": false
+    },
+    {
+      "name": "JP-28-vpn495179031-f462",
+      "tier": 1,
+      "is_pubvpn": false,
+      "latency_ms": 3567,
+      "exit_ip": "119.244.114.221",
+      "isp": "BIGLOBE Inc.",
+      "city": "Fukuoka",
+      "proxy": true,
+      "hosting": false
+    },
+    {
+      "name": "JP-23-vpn385114327-645a",
+      "tier": 1,
+      "is_pubvpn": false,
+      "latency_ms": 3711,
+      "exit_ip": "121.3.173.85",
+      "isp": "Sony Network Communications Inc.",
+      "city": "Ebara",
+      "proxy": true,
+      "hosting": false
+    },
+    {
+      "name": "JP-13-pubvpn-202-22da",
+      "tier": 3,
+      "is_pubvpn": true,
+      "latency_ms": 1578,
+      "exit_ip": "219.100.37.245",
+      "isp": "SoftEther",
+      "city": "Chiyoda City",
+      "proxy": true,
+      "hosting": false
+    },
+    {
+      "name": "JP-17-pubvpn-139-a549",
+      "tier": 3,
+      "is_pubvpn": true,
+      "latency_ms": 4819,
+      "exit_ip": "219.100.37.239",
+      "isp": "SoftEther",
+      "city": "Chiyoda City",
+      "proxy": true,
+      "hosting": false
+    }
+  ]
+}
