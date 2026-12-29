@@ -89,7 +89,9 @@ BEGIN {
         for (j = 1; j <= q; j++) {
             if (nl[j] ~ /^[ \t]*dialer-proxy:/) continue
             if (first) {
-                acc = "  " nl[j] "\n    dialer-proxy: \"" FRONT "\""
+                # 首行统一写成带引号的 `  - name: "..."`，与骨架/看门狗正则一致
+                nm = nl[j]; sub(/^[ ]*- name: */, "", nm); gsub(/^"|"$/, "", nm)
+                acc = "  - name: \"" nm "\"\n    dialer-proxy: \"" FRONT "\""
                 first = 0
             } else {
                 acc = acc "\n  " nl[j]
