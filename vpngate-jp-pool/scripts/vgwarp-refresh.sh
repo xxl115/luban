@@ -24,6 +24,8 @@ set -eu
 POOL_URL="${VGPOOL_URL:-https://raw.githubusercontent.com/xxl115/luban/main/vpngate-jp.yaml}"
 # 备用：jsDelivr（国内可达性更好）
 POOL_URL_CDN="${VGPOOL_URL_CDN:-https://cdn.jsdelivr.net/gh/xxl115/luban@main/vpngate-jp.yaml}"
+# 代理回退链（luban 实测：直连 raw/jsDelivr 都被 RST；cflocal 30000 有看门狗保护，最稳）
+PROXY_CHAIN="${VGPOOL_PROXY_CHAIN:-socks5h://127.0.0.1:30000 http://127.0.0.1:7895 }"
 WORK="/tmp/vgwarp-refresh"
 POOL="$WORK/pool.yaml"
 CFG="/etc/vgwarp/config.yaml"
@@ -34,7 +36,6 @@ STATE="/tmp/vgwarp-refresh.last"
 LOCK="/tmp/vgwarp-refresh.pid"
 MIN_INTERVAL="${VGPOOL_MIN_INTERVAL:-3600}"
 MIN_NODES="${VGPOOL_MIN_NODES:-3}"
-PROXY="${VGPOOL_FETCH_PROXY:-}"   # 可经 sink 备用出站（默认直连）
 
 log() {
 	printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOG"
@@ -75,15 +76,29 @@ fi
 
 mkdir -p "$WORK"
 
-# ---- 下载（直连，失败回退 jsDelivr；都失败则放弃） ----
+# ---- 下载（代理链 × 源 的多级回退，全部失败才放弃） ----
 fetch() {
-	url="$1"
-	curl -fsSL --max-time 30 -o "$POOL.tmp" "$url" 2>/dev/null && [ -s "$POOL.tmp" ]
+	# $1=url $2=proxy（空=直连）
+	if [ -n "$2" ]; then
+		curl -fsSL --max-time 30 -x "$2" -o "$POOL.tmp" "$1" 2>/dev/null && [ -s "$POOL.tmp" ]
+	else
+		curl -fsSL --max-time 30 -o "$POOL.tmp" "$1" 2>/dev/null && [ -s "$POOL.tmp" ]
+	fi
 }
-if fetch "$POOL_URL" || fetch "$POOL_URL_CDN"; then
+FETCHED=""
+for px in $PROXY_CHAIN; do
+	fetch "$POOL_URL" "$px" && { FETCHED="raw via $px"; break; }
+	fetch "$POOL_URL_CDN" "$px" && { FETCHED="jsdelivr via $px"; break; }
+done
+# 最后试直连（拿得到算捡漏）
+if [ -z "$FETCHED" ]; then
+	fetch "$POOL_URL" "" && FETCHED="raw direct"
+fi
+if [ -n "$FETCHED" ]; then
 	mv "$POOL.tmp" "$POOL"
+	log "FETCH OK: $FETCHED"
 else
-	log "FETCH FAIL: 两个来源都拿不到节点池"
+	log "FETCH FAIL: 代理链与直连均拿不到节点池"
 	exit 1
 fi
 
