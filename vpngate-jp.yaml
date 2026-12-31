@@ -1,5 +1,5 @@
 # 自动生成的纯日本家宽节点池（已实测存活，不含任何个人凭据）
-# 更新时间: 2026-12-31 01:43:28 UTC | 存活总数: 11（纯家宽: 8, 公共段备胎: 3）
+# 更新时间: 2026-12-31 02:10:04 UTC | 存活总数: 11（纯家宽: 10, 公共段备胎: 1）
 mixed-port: 7890
 allow-lan: false
 mode: rule
@@ -20,10 +20,10 @@ dns:
     - 223.5.5.5
 
 proxies:
-- name: JP-10-vpn481731763-0721
+- name: JP-06-vpn170126745-5914
   type: openvpn
-  server: 126.200.176.161
-  port: 1248
+  server: 218.228.233.73
+  port: 1452
   proto: tcp
   udp: false
   username: vpn
@@ -187,10 +187,10 @@ proxies:
     -----END RSA PRIVATE KEY-----
 
     '
-- name: JP-06-vpn464496826-7319
+- name: JP-09-vpn188345165-f9d3
   type: openvpn
-  server: 126.108.192.48
-  port: 1671
+  server: 111.217.28.203
+  port: 1448
   proto: tcp
   udp: false
   username: vpn
@@ -354,10 +354,10 @@ proxies:
     -----END RSA PRIVATE KEY-----
 
     '
-- name: JP-13-vpn131131496-281b
+- name: JP-07-vpn351915749-f759
   type: openvpn
-  server: 123.219.119.164
-  port: 1911
+  server: 153.137.133.180
+  port: 1817
   proto: tcp
   udp: false
   username: vpn
@@ -521,10 +521,10 @@ proxies:
     -----END RSA PRIVATE KEY-----
 
     '
-- name: JP-09-vpn357527127-187b
+- name: JP-01-vpn594251655-b687
   type: openvpn
-  server: 126.91.244.38
-  port: 1611
+  server: 121.103.81.209
+  port: 1354
   proto: tcp
   udp: false
   username: vpn
@@ -688,10 +688,10 @@ proxies:
     -----END RSA PRIVATE KEY-----
 
     '
-- name: JP-04-vpn213841296-841d
+- name: JP-20-vpn375750715-228c
   type: openvpn
-  server: 126.100.197.178
-  port: 1210
+  server: 126.79.239.4
+  port: 1541
   proto: tcp
   udp: false
   username: vpn
@@ -855,10 +855,10 @@ proxies:
     -----END RSA PRIVATE KEY-----
 
     '
-- name: JP-28-vpn307734083-74fc
+- name: JP-18-vpn475680815-83ed
   type: openvpn
-  server: 218.226.73.111
-  port: 1519
+  server: 126.34.160.86
+  port: 1376
   proto: tcp
   udp: false
   username: vpn
@@ -1022,10 +1022,10 @@ proxies:
     -----END RSA PRIVATE KEY-----
 
     '
-- name: JP-24-vpn953960224-48fa
+- name: JP-22-vpn300587205-fd10
   type: openvpn
-  server: 106.173.94.75
-  port: 1223
+  server: 60.93.114.201
+  port: 1234
   proto: tcp
   udp: false
   username: vpn
@@ -1189,10 +1189,10 @@ proxies:
     -----END RSA PRIVATE KEY-----
 
     '
-- name: JP-25-vpn388072280-264b
+- name: JP-24-vpn641842128-6638
   type: openvpn
-  server: 111.96.156.52
-  port: 1336
+  server: 60.145.163.19
+  port: 1541
   proto: tcp
   udp: false
   username: vpn
@@ -1356,9 +1356,9 @@ proxies:
     -----END RSA PRIVATE KEY-----
 
     '
-- name: JP-18-pubvpn-67-0a9d
+- name: JP-25-2i6-c548
   type: openvpn
-  server: 219.100.37.84
+  server: 103.152.178.63
   port: 443
   proto: tcp
   udp: false
@@ -1523,10 +1523,10 @@ proxies:
     -----END RSA PRIVATE KEY-----
 
     '
-- name: JP-17-pubvpn-154-4297
+- name: JP-29-vpn894354171-1acd
   type: openvpn
-  server: 219.100.37.121
-  port: 443
+  server: 211.135.74.217
+  port: 1582
   proto: tcp
   udp: false
   username: vpn
@@ -1690,9 +1690,9 @@ proxies:
     -----END RSA PRIVATE KEY-----
 
     '
-- name: JP-16-pubvpn-142-b140
+- name: JP-13-pubvpn-186-1ceb
   type: openvpn
-  server: 219.100.37.114
+  server: 219.100.37.163
   port: 443
   proto: tcp
   udp: false
@@ -1867,14 +1867,16 @@ proxy-groups:
     tolerance: 80
     lazy: false
     proxies:
-      - "JP-10-vpn481731763-0721"
-      - "JP-06-vpn464496826-7319"
-      - "JP-13-vpn131131496-281b"
-      - "JP-09-vpn357527127-187b"
-      - "JP-04-vpn213841296-841d"
-      - "JP-28-vpn307734083-74fc"
-      - "JP-24-vpn953960224-48fa"
-      - "JP-25-vpn388072280-264b"
+      - "JP-06-vpn170126745-5914"
+      - "JP-09-vpn188345165-f9d3"
+      - "JP-07-vpn351915749-f759"
+      - "JP-01-vpn594251655-b687"
+      - "JP-20-vpn375750715-228c"
+      - "JP-18-vpn475680815-83ed"
+      - "JP-22-vpn300587205-fd10"
+      - "JP-24-vpn641842128-6638"
+      - "JP-25-2i6-c548"
+      - "JP-29-vpn894354171-1acd"
   - name: "日本备胎-公共段"
     type: url-test
     url: "https://1.1.1.1/cdn-cgi/trace"
@@ -1883,9 +1885,7 @@ proxy-groups:
     tolerance: 80
     lazy: false
     proxies:
-      - "JP-18-pubvpn-67-0a9d"
-      - "JP-17-pubvpn-154-4297"
-      - "JP-16-pubvpn-142-b140"
+      - "JP-13-pubvpn-186-1ceb"
   - name: "自动切换"
     type: fallback
     url: "https://1.1.1.1/cdn-cgi/trace"
@@ -1900,17 +1900,17 @@ proxy-groups:
     type: select
     proxies:
       - "自动切换"
-      - "JP-10-vpn481731763-0721"
-      - "JP-06-vpn464496826-7319"
-      - "JP-13-vpn131131496-281b"
-      - "JP-09-vpn357527127-187b"
-      - "JP-04-vpn213841296-841d"
-      - "JP-28-vpn307734083-74fc"
-      - "JP-24-vpn953960224-48fa"
-      - "JP-25-vpn388072280-264b"
-      - "JP-18-pubvpn-67-0a9d"
-      - "JP-17-pubvpn-154-4297"
-      - "JP-16-pubvpn-142-b140"
+      - "JP-06-vpn170126745-5914"
+      - "JP-09-vpn188345165-f9d3"
+      - "JP-07-vpn351915749-f759"
+      - "JP-01-vpn594251655-b687"
+      - "JP-20-vpn375750715-228c"
+      - "JP-18-vpn475680815-83ed"
+      - "JP-22-vpn300587205-fd10"
+      - "JP-24-vpn641842128-6638"
+      - "JP-25-2i6-c548"
+      - "JP-29-vpn894354171-1acd"
+      - "JP-13-pubvpn-186-1ceb"
       - REJECT
 
 rules:
